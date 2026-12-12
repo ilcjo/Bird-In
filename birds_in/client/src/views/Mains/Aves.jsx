@@ -321,20 +321,22 @@ export const Aves = () => {
                   {total} aves encontradas
                   {/* <Divider sx={{ my: 2, borderColor: theme.palette.primary.main, }} /> */}
                 </Typography>
-                <Button
-                  variant="contained"
-                  color="secondary"
-                  startIcon={<DownloadIcon />}
-                  onClick={handleDownloadPDF}
-                  sx={{
-                    borderRadius: '30px',
-                    fontWeight: 'bold',
-                    textTransform: 'none'
-                  }}
-                >
-                  Descargar catálogo PDF
-                </Button>
+
               </Grid>
+              <Button
+                variant="contained"
+                color="secondary"
+                startIcon={<DownloadIcon />}
+                onClick={handleDownloadPDF}
+                sx={{
+                  borderRadius: '30px',
+                  fontWeight: 'bold',
+                  textTransform: 'none',
+                  marginRight: '15px'
+                }}
+              >
+                Descargar catálogo PDF
+              </Button>
               <Grid item xs={12} sm={6} lg={6} sx={{ display: 'flex', justifyContent: { xs: 'flex-start', sm: 'flex-end' } }}>
                 {/* <Button
                   sx={{
