@@ -4,6 +4,28 @@ import { howMuch, returnFilters, searchBarResult } from "../slices/InfoSlice";
 import { setNoMoreResults } from "../slices/FilterSlice";
 import { createParams } from "../../../components/utils/convertId";
 
+export const exportBirds = (selectedOptions) => {
+    return async () => {
+        try {
+
+            // const queryParams = createParams(selectedOptions);
+
+
+            const url = `/aves/filtros/exportar?${selectedOptions}`;
+
+            console.log('3. URL de exportación:', url);
+
+            const response = await axios.get(url);
+
+            return response.data;
+
+        } catch (error) {
+            console.error('Error obteniendo aves para PDF:', error);
+            throw error;
+        }
+    };
+};
+
 export const sendParameter = (selectedOptions) => {
     // console.log(selectedOptions, 'soy param que llegan aves')
     return async (dispatch) => {

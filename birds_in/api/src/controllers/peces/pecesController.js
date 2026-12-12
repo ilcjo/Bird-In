@@ -195,9 +195,96 @@ const fetchOptions = async () => {
     }
 };
 
+// const filterOptions = async (grupo, familia, pais, nombreIngles, nombreCientifico, zonas) => {
+//     const perpage = '0'
+//     const page = '0'
+//     const allResults = await fetchFilterFish(
+//         grupo,
+//         familia,
+//         pais,
+//         nombreIngles,
+//         nombreCientifico,
+//         zonas,
+//         page,
+//         perpage)
+
+//     const newOptions = {
+//         grupos: [],
+//         familias: [],
+//         paises: [],
+//         zonas: [],
+//         nIngles: [],
+//         nCientifico: [],
+//     };
+
+//     const gruposSet = new Set();
+//     allResults.registrosFiltrados.forEach(registro => {
+//         if (registro.dataValues && registro.grupos_peces && registro.grupos_peces.dataValues) {
+//             gruposSet.add(JSON.stringify({
+//                 id: registro.dataValues.grupos_id_grupo,
+//                 nombre: registro.grupo.dataValues.nombre
+//             }));
+//         }
+//     });
+//     const gruposArray = Array.from(gruposSet).map(grupo => JSON.parse(grupo));
+//     newOptions.grupos = gruposArray
+
+//     const familiasSet = new Set();
+//     allResults.registrosFiltrados.forEach(registro => {
+//         if (registro.dataValues && registro.familias_peces && registro.familias_peces.dataValues) {
+//             familiasSet.add(JSON.stringify({
+//                 id: registro.dataValues.familias_id_familia,
+//                 nombre: registro.familia.dataValues.nombre
+//             }));
+//         }
+//     });
+//     const familiasArray = Array.from(familiasSet).map(item => JSON.parse(item));
+//     newOptions.familias = familiasArray;
+
+//     const paisesSet = new Set();
+//     allResults.registrosFiltrados.forEach(registro => {
+//         if (registro.paises && Array.isArray(registro.paises)) {
+//             registro.paises.forEach(pais => {
+//                 if (pais.dataValues) {
+//                     paisesSet.add(JSON.stringify({
+//                         id: pais.dataValues.id_pais,
+//                         nombre: pais.dataValues.nombre
+//                     }));
+//                 }
+//             });
+//         }
+//     });
+//     newOptions.paises = Array.from(paisesSet).map(pais => JSON.parse(pais));
+
+//     const zonasSet = new Set();
+//     allResults.registrosFiltrados.forEach(registro => {
+//         if (registro.zonasPeces && Array.isArray(registro.zonasPeces)) {
+//             registro.zonasPeces.forEach(zona => {
+//                 if (zona.dataValues) {
+//                     zonasSet.add(JSON.stringify({
+//                         id: zona.dataValues.id_zona,
+//                         nombre: zona.dataValues.nombre
+//                     }));
+
+//                 }
+//             });
+//         }
+//     });
+//     newOptions.zonas = Array.from(zonasSet).map(zona =>
+//         JSON.parse(zona));
+
+//     const nombresCientificos = [...new Set(allResults.registrosFiltrados.map(registro => ({ id: registro.id_pez, nombre: registro.dataValues.nombre_cientifico })))];
+//     newOptions.nCientifico = nombresCientificos;
+//     const nombresIngles = [...new Set(allResults.registrosFiltrados.map(registro => ({ id: registro.id_pez, nombre: registro.dataValues.nombre_ingles })))];
+//     newOptions.nIngles = nombresIngles;
+//     // const listaZona = [...new Set(allResults.map(registro => ({ id: registro.id_pez, nombre: registro.dataValues.zonas })))];
+//     // newOptions.zonas = listaZona;
+//     return newOptions;
+// };
+
 const filterOptions = async (grupo, familia, pais, nombreIngles, nombreCientifico, zonas) => {
-    const perpage = '0'
-    const page = '0'
+    const perpage = '0';
+    const page = '0';
     const allResults = await fetchFilterFish(
         grupo,
         familia,
@@ -206,8 +293,9 @@ const filterOptions = async (grupo, familia, pais, nombreIngles, nombreCientific
         nombreCientifico,
         zonas,
         page,
-        perpage)
-
+        perpage
+    );
+    // console.log(allResults)
     const newOptions = {
         grupos: [],
         familias: [],
@@ -217,68 +305,96 @@ const filterOptions = async (grupo, familia, pais, nombreIngles, nombreCientific
         nCientifico: [],
     };
 
+    // Si no hay registros, devolvemos las opciones vacías para evitar que rompa
+    if (!allResults || !allResults.registrosFiltrados) return newOptions;
+
     const gruposSet = new Set();
-    allResults.registrosFiltrados.forEach(registro => {
-        if (registro.dataValues && registro.grupos_peces && registro.grupos_peces.dataValues) {
-            gruposSet.add(JSON.stringify({
-                id: registro.dataValues.grupos_id_grupo,
-                nombre: registro.grupo.dataValues.nombre
-            }));
-        }
-    });
-    const gruposArray = Array.from(gruposSet).map(grupo => JSON.parse(grupo));
-    newOptions.grupos = gruposArray
-
     const familiasSet = new Set();
-    allResults.registrosFiltrados.forEach(registro => {
-        if (registro.dataValues && registro.familias_peces && registro.familias_peces.dataValues) {
-            familiasSet.add(JSON.stringify({
-                id: registro.dataValues.familias_id_familia,
-                nombre: registro.familia.dataValues.nombre
-            }));
-        }
-    });
-    const familiasArray = Array.from(familiasSet).map(item => JSON.parse(item));
-    newOptions.familias = familiasArray;
-
     const paisesSet = new Set();
-    allResults.registrosFiltrados.forEach(registro => {
-        if (registro.paises && Array.isArray(registro.paises)) {
-            registro.paises.forEach(pais => {
-                if (pais.dataValues) {
-                    paisesSet.add(JSON.stringify({
-                        id: pais.dataValues.id_pais,
-                        nombre: pais.dataValues.nombre
-                    }));
-                }
-            });
-        }
-    });
-    newOptions.paises = Array.from(paisesSet).map(pais => JSON.parse(pais));
-
     const zonasSet = new Set();
-    allResults.registrosFiltrados.forEach(registro => {
-        if (registro.zonasPeces && Array.isArray(registro.zonasPeces)) {
-            registro.zonasPeces.forEach(zona => {
-                if (zona.dataValues) {
-                    zonasSet.add(JSON.stringify({
-                        id: zona.dataValues.id_zona,
-                        nombre: zona.dataValues.nombre
-                    }));
 
+    // Usaremos Maps para nCientifico y nIngles (Evita duplicados usando el "id" como clave)
+    const cientificosMap = new Map();
+    const inglesMap = new Map();
+
+    allResults.registrosFiltrados.forEach(registro => {
+        // 1. Filtro de Grupos (CORREGIDO: grupos_pece en singular)
+        if (registro.dataValues && registro.grupos_pece) {
+            // Si viene como array u objeto, nos aseguramos de sacar el primero o el objeto directo
+            const grupoRelacion = Array.isArray(registro.grupos_pece) ? registro.grupos_pece[0] : registro.grupos_pece;
+
+            if (grupoRelacion && grupoRelacion.dataValues) {
+                gruposSet.add(JSON.stringify({
+                    id: registro.dataValues.grupos_id_grupo,
+                    nombre: grupoRelacion.dataValues.nombre // Sacamos el nombre desde la relación encontrada
+                }));
+            }
+        }
+
+        // 2. Filtro de Familias (CORREGIDO: familias_pece en singular)
+        if (registro.dataValues && registro.familias_pece) {
+            // Igual que con grupo, manejamos si viene en Array u Objeto
+            const familiaRelacion = Array.isArray(registro.familias_pece) ? registro.familias_pece[0] : registro.familias_pece;
+
+            if (familiaRelacion && familiaRelacion.dataValues) {
+                familiasSet.add(JSON.stringify({
+                    id: registro.dataValues.familias_id_familia,
+                    nombre: familiaRelacion.dataValues.nombre // Sacamos el nombre desde la relación encontrada
+                }));
+            }
+        }
+
+        // 3. Filtro de Países
+        if (registro.paises && Array.isArray(registro.paises)) {
+            registro.paises.forEach(p => {
+                if (p.dataValues) {
+                    paisesSet.add(JSON.stringify({
+                        id: p.dataValues.id_pais,
+                        nombre: p.dataValues.nombre
+                    }));
                 }
             });
         }
-    });
-    newOptions.zonas = Array.from(zonasSet).map(zona =>
-        JSON.parse(zona));
 
-    const nombresCientificos = [...new Set(allResults.registrosFiltrados.map(registro => ({ id: registro.id_pez, nombre: registro.dataValues.nombre_cientifico })))];
-    newOptions.nCientifico = nombresCientificos;
-    const nombresIngles = [...new Set(allResults.registrosFiltrados.map(registro => ({ id: registro.id_pez, nombre: registro.dataValues.nombre_ingles })))];
-    newOptions.nIngles = nombresIngles;
-    // const listaZona = [...new Set(allResults.map(registro => ({ id: registro.id_pez, nombre: registro.dataValues.zonas })))];
-    // newOptions.zonas = listaZona;
+        // 4. Filtro de Zonas
+        if (registro.zonasPeces && Array.isArray(registro.zonasPeces)) {
+            registro.zonasPeces.forEach(z => {
+                if (z.dataValues) {
+                    zonasSet.add(JSON.stringify({
+                        id: z.dataValues.id_zona,
+                        nombre: z.dataValues.nombre
+                    }));
+                }
+            });
+        }
+
+        // 5. CORRECCIÓN de Nombres Científicos (Evita duplicados reales de objetos)
+        if (registro.id_pez && registro.dataValues?.nombre_cientifico) {
+            cientificosMap.set(registro.id_pez, {
+                id: registro.id_pez,
+                nombre: registro.dataValues.nombre_cientifico
+            });
+        }
+
+        // 6. CORRECCIÓN de Nombres en Inglés (Evita duplicados reales de objetos)
+        if (registro.id_pez && registro.dataValues?.nombre_ingles) {
+            inglesMap.set(registro.id_pez, {
+                id: registro.id_pez,
+                nombre: registro.dataValues.nombre_ingles
+            });
+        }
+    });
+
+    // Parseamos los Sets de vuelta a Arrays de objetos
+    newOptions.grupos = Array.from(gruposSet).map(item => JSON.parse(item));
+    newOptions.familias = Array.from(familiasSet).map(item => JSON.parse(item));
+    newOptions.paises = Array.from(paisesSet).map(item => JSON.parse(item));
+    newOptions.zonas = Array.from(zonasSet).map(item => JSON.parse(item));
+
+    // Convertimos los valores de los Maps directos a las propiedades
+    newOptions.nCientifico = Array.from(cientificosMap.values());
+    newOptions.nIngles = Array.from(inglesMap.values());
+
     return newOptions;
 };
 

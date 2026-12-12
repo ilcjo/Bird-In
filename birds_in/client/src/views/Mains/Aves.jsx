@@ -20,18 +20,152 @@ import { isOneLand, resetInfoLand } from '../../redux/paisaje/slicesP/LandscapeS
 import { isSaltarMa, resetInfo as resetInfoM } from '../../redux/mamiferos/slices/InfoSlice';
 import { isSaltarRept, resetInfo } from '../../redux/reptiles/slices/InfoSlice';
 import fondo from '../../../src/assets/images/fondo.png'
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
+import DownloadIcon from '@mui/icons-material/Download';
+import { exportBirds } from '../../redux/birds/actions/filterAction';
 export const Aves = () => {
 
   const theme = useTheme()
   const dispatch = useDispatch()
   const { loading, infoBirds, oneBird, total, saltarB } = useSelector(state => state.birdSlice)
-  const { filters, noMoreResults } = useSelector(state => state.filterSlice)
+  const { filters, noMoreResults, currentFilters, } = useSelector(state => state.filterSlice)
   const { allCustom } = useSelector((state) => state.customizesSlice);
   const { isBird } = useSelector(state => state.landscapeSlice)
   const [isFilterDialogOpen, setFilterDialogOpen] = React.useState(true);
   const [page, setPage] = React.useState(1);
   const [showBackdrop, setShowBackdrop] = React.useState(false);
   const [loadingMessage, setLoadingMessage] = React.useState('Cargando..')
+
+  const handleDownloadPDF = async () => {
+    try {
+
+
+      const data = await dispatch(exportBirds(filters));
+
+      // El resto de tu código sigue igual...
+      console.log('filtros:', filters)
+      const birds = data.avesFiltradas || [];
+      console.log('aves:', birds)
+      if (birds.length === 0) {
+        alert('No hay aves para exportar.');
+        return;
+      }
+
+      const doc = new jsPDF({
+        orientation: 'portrait',
+        unit: 'mm',
+        format: 'a4'
+      });
+
+      const filterLabels = {
+        grupo: 'Grupo',
+        familia: 'Familia',
+        pais: 'País',
+        zona: 'Zona',
+        cientifico: 'Nombre científico',
+        ingles: 'Nombre inglés'
+      };
+
+      const selectedFilters = Object.entries(currentFilters || {})
+        .filter(([key, value]) =>
+          filterLabels[key] &&
+          Array.isArray(value) &&
+          value.length > 0
+        )
+        .map(([key, value]) => {
+          const names = value
+            .map(item =>
+              typeof item === 'string'
+                ? item
+                : item.nombre
+            )
+            .filter(Boolean);
+
+          return `${filterLabels[key]}: ${names.join(', ')}`;
+        });
+
+      // Encabezado
+      doc.setFontSize(18);
+      doc.setFont('helvetica', 'bold');
+      doc.text('CATÁLOGO DE AVES', 105, 18, {
+        align: 'center'
+      });
+
+      doc.setFontSize(10);
+      doc.setFont('helvetica', 'normal');
+
+      doc.text(
+        `Fecha: ${new Date().toLocaleDateString('es-CO')}`,
+        14,
+        30
+      );
+
+      doc.text(
+        `Total de aves: ${data.totalResultsCount}`,
+        14,
+        37
+      );
+
+      // Filtros aplicados
+      doc.setFont('helvetica', 'bold');
+      doc.text('Filtros utilizados:', 14, 47);
+
+      doc.setFont('helvetica', 'normal');
+
+      let yPosition = 54;
+
+      if (selectedFilters.length > 0) {
+        selectedFilters.forEach(filter => {
+          const lines = doc.splitTextToSize(filter, 180);
+
+          doc.text(lines, 14, yPosition);
+          yPosition += lines.length * 5;
+        });
+      } else {
+        doc.text('Sin filtros específicos', 14, yPosition);
+        yPosition += 5;
+      }
+
+      // Tabla de aves
+      const rows = birds.map(bird => [
+        bird.nombre_cientifico || '',
+        bird.nombre_ingles || ''
+      ]);
+
+      autoTable(doc, {
+        startY: yPosition + 8,
+        head: [[
+          'Nombre científico',
+          'Nombre en inglés'
+        ]],
+        body: rows,
+        theme: 'grid',
+        styles: {
+          fontSize: 9,
+          cellPadding: 3
+        },
+        headStyles: {
+          fillColor: [65, 99, 69],
+          textColor: 255,
+          fontStyle: 'bold'
+        },
+        alternateRowStyles: {
+          fillColor: [242, 246, 239]
+        },
+        margin: {
+          left: 14,
+          right: 14
+        }
+      });
+
+      doc.save('catalogo_aves.pdf');
+
+    } catch (error) {
+      console.error(error);
+      alert('No fue posible generar el PDF.');
+    }
+  };
 
   const panel = localStorage.getItem('panel')
 
@@ -187,6 +321,19 @@ export const Aves = () => {
                   {total} aves encontradas
                   {/* <Divider sx={{ my: 2, borderColor: theme.palette.primary.main, }} /> */}
                 </Typography>
+                <Button
+                  variant="contained"
+                  color="secondary"
+                  startIcon={<DownloadIcon />}
+                  onClick={handleDownloadPDF}
+                  sx={{
+                    borderRadius: '30px',
+                    fontWeight: 'bold',
+                    textTransform: 'none'
+                  }}
+                >
+                  Descargar catálogo PDF
+                </Button>
               </Grid>
               <Grid item xs={12} sm={6} lg={6} sx={{ display: 'flex', justifyContent: { xs: 'flex-start', sm: 'flex-end' } }}>
                 {/* <Button

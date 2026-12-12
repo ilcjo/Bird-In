@@ -273,6 +273,53 @@ const buildZonasInclude = (zonas) => ({
 //     };
 // };
 
+
+const fetchFilterBirdsExport = async (
+   familia,
+    grupo,
+    nombreCientifico,
+    nombreIngles,
+    pais,
+    zonas
+) => {
+    try {
+        console.log(pais,zonas)
+        nombreCientifico = decodeQueryParam(nombreCientifico);
+        nombreIngles = decodeQueryParam(nombreIngles);
+
+        const whereClause = buildWhereClause(
+            familia,
+            grupo,
+            nombreCientifico,
+            nombreIngles
+        );
+
+        let includeArr = buildIncludeArray(pais, zonas);
+
+        const avesFiltradas = await Aves.findAll({
+            where: whereClause,
+            include: includeArr,
+            order: [['nombre_ingles', 'ASC']],
+        });
+
+        const totalResultsCount = await Aves.count({
+            where: whereClause,
+            include: buildIncludeArray(pais, zonas),
+            distinct: true
+        });
+
+        return {
+            avesFiltradas,
+            totalResultsCount
+        };
+
+    } catch (error) {
+        console.error('Ocurrió un error al realizar la consulta:', error);
+        throw new Error('Error al realizar la consulta de aves');
+    }
+};
+
+
 const fetchFilterBirds = async (familia, grupo, nombreCientifico, nombreIngles, pais, zonas, page, perPage) => {
     try {
         nombreCientifico = decodeQueryParam(nombreCientifico);
@@ -517,7 +564,7 @@ const filterOptions = async (grupo, familia, pais, nombreIngles, nombreCientific
     const newOptions = {
         grupos: [],
         familias: [],
-        paises: [],
+        paisesAll: [],
         zonas: [],
         nIngles: [],
         nCientifico: [],
@@ -549,7 +596,7 @@ const filterOptions = async (grupo, familia, pais, nombreIngles, nombreCientific
             nombre: pais.dataValues.nombre
         })));
     });
-    newOptions.paises = Array.from(paisesSet).map(pais =>
+    newOptions.paisesAll = Array.from(paisesSet).map(pais =>
         JSON.parse(pais));
 
     const zonasSet = new Set();
@@ -1482,5 +1529,6 @@ module.exports = {
     findNameDuplicate,
     findAllEnglishNames,
     verificarRelaciones,
-    getClassGrupoFamilia
+    getClassGrupoFamilia,
+    fetchFilterBirdsExport
 };

@@ -19,7 +19,8 @@ const {
     checkClases,
     checkDuplicateNames,
     saveOrderImages,
-    generarExcel
+    generarExcel,
+    getFilterInfoForExport
 
 } = require('../../handlers/birds/birdHandler')
 const upload = require('../../utils/multerConfig')
@@ -45,4 +46,6 @@ birdsRouter.get('/filtros', getFilterInfo)
     .get('/gruposFamilias', checkDuplicateNames)
     .post('/guardar_orden_images', saveOrderImages)
     .get('/descargar-excel-foto', generarExcel)
+    .get("/excel", generarExcel)
+    .get('/filtros/exportar', getFilterInfoForExport);
 module.exports = birdsRouter

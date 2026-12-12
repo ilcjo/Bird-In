@@ -1,10 +1,11 @@
 {
   "name": "birds_in",
   "private": true,
-  "version": "2.5.0",
+  "version": "3.1.1",
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "prebuild": "node scripts/generate-version.js",
     "build": "vite build",
     "lint": "eslint . --ext js,jsx --report-unused-disable-directives --max-warnings 0",
     "preview": "vite preview"
@@ -21,6 +22,8 @@
     "@reduxjs/toolkit": "^1.9.5",
     "axios": "^1.4.0",
     "framer-motion": "^12.0.11",
+    "jspdf": "^4.2.1",
+    "jspdf-autotable": "^5.0.9",
     "localforage": "^1.10.0",
     "react": "^18.2.0",
     "react-beautiful-dnd": "^13.1.1",

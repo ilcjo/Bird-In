@@ -75,11 +75,11 @@ export const IndexD = () => {
     }
   };
 
-      const handleDownloadFoto = async () => {
+      const handleDownloadFoto = async (rango) => {
       try {
         setOnLoading(true);
         setLoadingMessage('Generando Excel, por favor espere...');
-        await dispatch(getExcelFoto());
+        await dispatch(getExcelFoto(rango));
       } catch (error) {
         console.log('Este es el error:', String(error));
       } finally {

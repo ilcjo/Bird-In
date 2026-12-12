@@ -19,6 +19,8 @@ const {
    findGroupNameDuplicate,
    findFamilyNameDuplicate,
    saveDbPhotoOrder,
+   fetchFilterBirds2,
+   fetchFilterBirdsExport,
 } = require("../../controllers/birds/birdsController");
 const exceljs = require('exceljs');
 const ftp = require('basic-ftp');
@@ -37,19 +39,62 @@ const { deletePhotoFromFTP } = require('../../services/deletFtp');
 const { VistaAvesOrdenadaAll } = require('../../config/db/db');
 // const { connectToFtp, uploadImages } = require('../../utils/FTPUpoad');
 
+
+
+const getFilterInfoForExport = async (req, res) => {
+    const {
+        familia,
+        grupo,
+        nombreCientifico,
+        nombreIngles,
+        pais,
+        zonas
+    } = req.query;
+
+    try {
+        const allData = await fetchFilterBirdsExport(
+            familia,
+            grupo,
+            nombreCientifico,
+            nombreIngles,
+            pais,
+            zonas
+        );
+
+        return res.json({
+            avesFiltradas: allData.avesFiltradas,
+            totalResultsCount: allData.totalResultsCount
+        });
+
+    } catch (error) {
+        console.error('Error exportando aves:', error);
+
+        return res.status(500).json({
+            message: 'Error al obtener las aves para exportación.'
+        });
+    }
+};
+
+
+
 const getFilterInfo = async (req, res) => {
 
    const { familia, grupo, nombreCientifico, nombreIngles, pais, zonas, page, perPage } = req.query;
    try {
       const allData = await fetchFilterBirds(familia, grupo, nombreCientifico, nombreIngles, pais, zonas, page, perPage)
-      if (allData.length === 0) {
+      if (allData.avesFiltradas.length === 0) {
          return res.status(404).json({ message: 'No se encontraron aves que cumplan con los criterios de búsqueda.' });
       }
       res.json(allData);
 
    } catch (error) {
+      // console.error(error);
+      // throw error;
       console.error(error);
-      throw error;
+
+      return res.status(500).json({
+         message: 'Error al consultar las aves.'
+      });
       // res.status(500).send('Error en el servidor');
    }
 };
@@ -121,7 +166,7 @@ const createBird = async (req, res) => {
       urlImagen
 
    } = req.body;
-  
+
    try {
 
       const succesCreate = await sendAndCreateBird(
@@ -341,203 +386,205 @@ const checkBirdDuplicate = async (req, res) => {
    }
 };
 
-            // const getExcelConPortada = async (req, res) => {
-            //    try {
-            //       let aves = await VistaAvesOrdenadaAll.findAll();
+// const getExcelConPortada = async (req, res) => {
+//    try {
+//       let aves = await VistaAvesOrdenadaAll.findAll();
 
-            //       aves.sort((a, b) => {
-            //          if (a.nombre_ingles < b.nombre_ingles) return -1;
-            //          if (a.nombre_ingles > b.nombre_ingles) return 1;
-            //          return 0;
-            //       });
+//       aves.sort((a, b) => {
+//          if (a.nombre_ingles < b.nombre_ingles) return -1;
+//          if (a.nombre_ingles > b.nombre_ingles) return 1;
+//          return 0;
+//       });
 
-            //       const workbook = new exceljs.Workbook();
-            //       const worksheet = workbook.addWorksheet('Aves');
-            //       const ALTO_FILA = 90;
+//       const workbook = new exceljs.Workbook();
+//       const worksheet = workbook.addWorksheet('Aves');
+//       const ALTO_FILA = 90;
 
-            //       // 1. Agregamos 'Total' a las columnas
-            //       worksheet.columns = [
-            //          { header: 'Nombre Inglés', key: 'nombre_ingles', width: 25 },
-            //          { header: 'Nombre Común', key: 'nombre_comun', width: 25 },
-            //          { header: 'Nombre Científico', key: 'nombre_cientifico', width: 30 },
-            //          { header: 'Nombre Grupo', key: 'nombre_grupo', width: 25 },
-            //          { header: 'Total', key: 'total_imagenes', width: 10 }, // Nueva columna
-            //          { header: 'Portada', key: 'portada', width: 35 }
-            //       ];
+//       // 1. Agregamos 'Total' a las columnas
+//       worksheet.columns = [
+//          { header: 'Nombre Inglés', key: 'nombre_ingles', width: 25 },
+//          { header: 'Nombre Común', key: 'nombre_comun', width: 25 },
+//          { header: 'Nombre Científico', key: 'nombre_cientifico', width: 30 },
+//          { header: 'Nombre Grupo', key: 'nombre_grupo', width: 25 },
+//          { header: 'Total', key: 'total_imagenes', width: 10 }, // Nueva columna
+//          { header: 'Portada', key: 'portada', width: 35 }
+//       ];
 
-            //       // Estilo para el encabezado
-            //       worksheet.getRow(1).font = { bold: true };
-            //       worksheet.getRow(1).alignment = { horizontal: 'center' };
+//       // Estilo para el encabezado
+//       worksheet.getRow(1).font = { bold: true };
+//       worksheet.getRow(1).alignment = { horizontal: 'center' };
 
-            //       for (let i = 0; i < aves.length; i++) {
-            //          const registro = aves[i];
-            //          const currentRow = i + 2;
+//       for (let i = 0; i < aves.length; i++) {
+//          const registro = aves[i];
+//          const currentRow = i + 2;
 
-            //          // 2. Mapeamos el dato de tu vista a la columna 'total_imagenes'
-            //          const row = worksheet.addRow({
-            //             nombre_ingles: registro.nombre_ingles,
-            //             nombre_comun: registro.nombre_comun,
-            //             nombre_cientifico: registro.nombre_cientifico,
-            //             nombre_grupo: registro.nombre_grupo,
-            //             total_imagenes: registro.total_imagenes // Usa el nombre exacto de tu columna en la DB
-            //          });
+//          // 2. Mapeamos el dato de tu vista a la columna 'total_imagenes'
+//          const row = worksheet.addRow({
+//             nombre_ingles: registro.nombre_ingles,
+//             nombre_comun: registro.nombre_comun,
+//             nombre_cientifico: registro.nombre_cientifico,
+//             nombre_grupo: registro.nombre_grupo,
+//             total_imagenes: registro.total_imagenes // Usa el nombre exacto de tu columna en la DB
+//          });
 
-            //          row.height = ALTO_FILA;
-            //          row.alignment = { vertical: 'middle', horizontal: 'left' };
+//          row.height = ALTO_FILA;
+//          row.alignment = { vertical: 'middle', horizontal: 'left' };
 
-            //          if (registro.portada_url) {
-            //             try {
-            //                const response = await axios.get(registro.portada_url, { responseType: 'arraybuffer' });
-            //                const imagePipe = sharp(response.data);
-            //                const metadata = await imagePipe.metadata();
+//          if (registro.portada_url) {
+//             try {
+//                const response = await axios.get(registro.portada_url, { responseType: 'arraybuffer' });
+//                const imagePipe = sharp(response.data);
+//                const metadata = await imagePipe.metadata();
 
-            //                const compressedImage = await imagePipe
-            //                   .resize({ height: 110 })
-            //                   .jpeg({ quality: 30 })
-            //                   .toBuffer();
+//                const compressedImage = await imagePipe
+//                   .resize({ height: 110 })
+//                   .jpeg({ quality: 30 })
+//                   .toBuffer();
 
-            //                const imageId = workbook.addImage({
-            //                   buffer: compressedImage,
-            //                   extension: 'jpeg'
-            //                });
+//                const imageId = workbook.addImage({
+//                   buffer: compressedImage,
+//                   extension: 'jpeg'
+//                });
 
-            //                const aspecto = metadata.width / metadata.height;
-            //                const anchoParaExcel = 110 * aspecto;
+//                const aspecto = metadata.width / metadata.height;
+//                const anchoParaExcel = 110 * aspecto;
 
-            //                // La columna de portada ahora es la 6 (índice 5) porque agregamos 'Total'
-            //                worksheet.addImage(imageId, {
-            //                   tl: { col: 5.1, row: i + 1.1 },
-            //                   ext: { width: anchoParaExcel, height: 110 },
-            //                   editAs: 'oneCell'
-            //                });
+//                // La columna de portada ahora es la 6 (índice 5) porque agregamos 'Total'
+//                worksheet.addImage(imageId, {
+//                   tl: { col: 5.1, row: i + 1.1 },
+//                   ext: { width: anchoParaExcel, height: 110 },
+//                   editAs: 'oneCell'
+//                });
 
-            //             } catch (imgError) {
-            //                console.log(`Error en imagen: ${imgError.message}`);
-            //             }
-            //          }
-            //       }
+//             } catch (imgError) {
+//                console.log(`Error en imagen: ${imgError.message}`);
+//             }
+//          }
+//       }
 
-            //       res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-            //       res.setHeader('Content-Disposition', 'attachment; filename=avesFotos.xlsx');
+//       res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+//       res.setHeader('Content-Disposition', 'attachment; filename=avesFotos.xlsx');
 
-            //       await workbook.xlsx.write(res);
-            //       res.end();
+//       await workbook.xlsx.write(res);
+//       res.end();
 
-            //    } catch (error) {
-            //       console.error('Error al generar Excel:', error);
-            //       res.status(500).send('Error al generar el Excel');
-            //    }
-            // };
+//    } catch (error) {
+//       console.error('Error al generar Excel:', error);
+//       res.status(500).send('Error al generar el Excel');
+//    }
+// };
 
 const generarExcel = async (req, res) => {
    try {
+      const { rango } = req.query;
       console.log('GENERANDO EXCEL CON IMÁGENES...');
+      console.log("Rango recibido:", rango);
 
-      const aves = await VistaAvesOrdenadaAll.findAll();
+      //    const aves = await VistaAvesOrdenadaAll.findAll();
 
-      const workbook = new exceljs.Workbook();
-      const worksheet = workbook.addWorksheet('Aves');
+      //    const workbook = new exceljs.Workbook();
+      //    const worksheet = workbook.addWorksheet('Aves');
 
-      const ALTO_FILA = 90;
+      //    const ALTO_FILA = 90;
 
-      worksheet.columns = [
-         { header: 'Nombre Inglés', key: 'nombre_ingles', width: 25 },
-         { header: 'Nombre Común', key: 'nombre_comun', width: 25 },
-         { header: 'Nombre Científico', key: 'nombre_cientifico', width: 30 },
-         { header: 'Nombre Grupo', key: 'nombre_grupo', width: 25 },
-         { header: 'Total', key: 'total_imagenes', width: 10 },
-         { header: 'Portada', key: 'portada', width: 35 }
-      ];
+      //    worksheet.columns = [
+      //       { header: 'Nombre Inglés', key: 'nombre_ingles', width: 25 },
+      //       { header: 'Nombre Común', key: 'nombre_comun', width: 25 },
+      //       { header: 'Nombre Científico', key: 'nombre_cientifico', width: 30 },
+      //       { header: 'Nombre Grupo', key: 'nombre_grupo', width: 25 },
+      //       { header: 'Total', key: 'total_imagenes', width: 10 },
+      //       { header: 'Portada', key: 'portada', width: 35 }
+      //    ];
 
-      worksheet.getRow(1).font = { bold: true };
+      //    worksheet.getRow(1).font = { bold: true };
 
-      // 1️⃣ crear filas primero
-      aves.forEach((a) => {
-         const row = worksheet.addRow({
-            nombre_ingles: a.nombre_ingles,
-            nombre_comun: a.nombre_comun,
-            nombre_cientifico: a.nombre_cientifico,
-            nombre_grupo: a.nombre_grupo,
-            total_imagenes: a.total_imagenes
-         });
+      //    // 1️⃣ crear filas primero
+      //    aves.forEach((a) => {
+      //       const row = worksheet.addRow({
+      //          nombre_ingles: a.nombre_ingles,
+      //          nombre_comun: a.nombre_comun,
+      //          nombre_cientifico: a.nombre_cientifico,
+      //          nombre_grupo: a.nombre_grupo,
+      //          total_imagenes: a.total_imagenes
+      //       });
 
-         row.height = ALTO_FILA;
-      });
+      //       row.height = ALTO_FILA;
+      //    });
 
-      // 🔥 CACHE EN MEMORIA
-      const imageCache = new Map();
+      //    // 🔥 CACHE EN MEMORIA
+      //    const imageCache = new Map();
 
-      const limit = pLimit(6); // 🔥 clave para estabilidad
+      //    const limit = pLimit(6); // 🔥 clave para estabilidad
 
-      const tareas = aves.map((registro, i) =>
-         limit(async () => {
-            try {
-               if (!registro.portada_url) return;
+      //    const tareas = aves.map((registro, i) =>
+      //       limit(async () => {
+      //          try {
+      //             if (!registro.portada_url) return;
 
-               // 🔥 cache
-               if (imageCache.has(registro.portada_url)) {
-                  return imageCache.get(registro.portada_url);
-               }
+      //             // 🔥 cache
+      //             if (imageCache.has(registro.portada_url)) {
+      //                return imageCache.get(registro.portada_url);
+      //             }
 
-               const response = await axios.get(registro.portada_url, {
-                  responseType: 'arraybuffer',
-                  timeout: 15000
-               });
+      //             const response = await axios.get(registro.portada_url, {
+      //                responseType: 'arraybuffer',
+      //                timeout: 15000
+      //             });
 
-               const buffer = await sharp(response.data)
-                  .resize({ height: 110 })
-                  .jpeg({ quality: 30 })
-                  .toBuffer();
+      //             const buffer = await sharp(response.data)
+      //                .resize({ height: 110 })
+      //                .jpeg({ quality: 30 })
+      //                .toBuffer();
 
-               const imageId = workbook.addImage({
-                  buffer,
-                  extension: 'jpeg'
-               });
+      //             const imageId = workbook.addImage({
+      //                buffer,
+      //                extension: 'jpeg'
+      //             });
 
-               const aspect = 110 / 110;
+      //             const aspect = 110 / 110;
 
-               const result = {
-                  imageId,
-                  index: i,
-                  aspect
-               };
+      //             const result = {
+      //                imageId,
+      //                index: i,
+      //                aspect
+      //             };
 
-               imageCache.set(registro.portada_url, result);
+      //             imageCache.set(registro.portada_url, result);
 
-               return result;
+      //             return result;
 
-            } catch (err) {
-               console.log('Error imagen:', err.message);
-               return null;
-            }
-         })
-      );
+      //          } catch (err) {
+      //             console.log('Error imagen:', err.message);
+      //             return null;
+      //          }
+      //       })
+      //    );
 
-      const resultados = await Promise.all(tareas);
+      //    const resultados = await Promise.all(tareas);
 
-      // 2️⃣ insertar imágenes
-      resultados.forEach((img) => {
-         if (!img) return;
+      //    // 2️⃣ insertar imágenes
+      //    resultados.forEach((img) => {
+      //       if (!img) return;
 
-         worksheet.addImage(img.imageId, {
-            tl: { col: 5.1, row: img.index + 1.1 },
-            ext: { width: 120, height: 110 },
-            editAs: 'oneCell'
-         });
-      });
+      //       worksheet.addImage(img.imageId, {
+      //          tl: { col: 5.1, row: img.index + 1.1 },
+      //          ext: { width: 120, height: 110 },
+      //          editAs: 'oneCell'
+      //       });
+      //    });
 
-      res.setHeader(
-         'Content-Type',
-         'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-      );
+      //    res.setHeader(
+      //       'Content-Type',
+      //       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      //    );
 
-      res.setHeader(
-         'Content-Disposition',
-         'attachment; filename=aves.xlsx'
-      );
+      //    res.setHeader(
+      //       'Content-Disposition',
+      //       'attachment; filename=aves.xlsx'
+      //    );
 
-      await workbook.xlsx.write(res);
-      res.end();
+      //    await workbook.xlsx.write(res);
+      //    res.end();
 
    } catch (error) {
       console.error('ERROR:', error);
@@ -675,5 +722,6 @@ module.exports = {
    getAllNombres,
    checkClases,
    generarExcel,
+   getFilterInfoForExport
 }
 

@@ -98,42 +98,99 @@ export const CreateForm = ({ changeImagenTab, changeTabSearch, isImages, }) => {
             });
         }
     };
+    const timeoutRef = React.useRef(null);
+    // const handleInputChangeIngles = (event) => {
+    //     const newName = event.target.value;
+    //     // console.log(newName)
+    //     // Si no hay duplicados, actualiza el estado createData
+    //     setCreateData({
+    //         ...createData,
+    //         ingles: newName,
+    //     });
+    //     // Reinicia el error al escribir
+    //     setErrors({
+    //         ...errors,
+    //         ingles: false,
+    //     });
+    //     // Reinicia el formulario
+    //     setFormSubmitted(false);
+    //     // Espera 500 mili segundos antes de llamar a la función para comprobar duplicados
+    //     setTimeout(async () => {
+    //         try {
+    //             // Llama a la función para comprobar duplicados
+    //             await dispatch(duplicateNameCheck(newName));
+    //         } catch (error) {
+    //             // Si hay un error, muestra un mensaje de error
+    //             console.error('Error al comprobar duplicados:', String(error));
+    //             alert('Este Registro ya existe');
+    //             // Restablece el valor del input
+    //             localStorage.setItem('nombreIngles', JSON.stringify(newName))
+    //             localStorage.setItem('isExist', JSON.stringify(isFromCreate))
+    //             localStorage.setItem('isFromCreateImage', JSON.stringify(false))
+    //             changeTabSearch()
+    //             setCreateData()
+    //             setIsFromCreate(true)
+    //         }
+    //     }, 700);
+    // };
 
     const handleInputChangeIngles = (event) => {
         const newName = event.target.value;
-        // console.log(newName)
-        // Si no hay duplicados, actualiza el estado createData
-        setCreateData({
-            ...createData,
-            ingles: newName,
-        });
-        // Reinicia el error al escribir
-        setErrors({
-            ...errors,
-            ingles: false,
-        });
-        // Reinicia el formulario
-        setFormSubmitted(false);
-        // Espera 500 mili segundos antes de llamar a la función para comprobar duplicados
-        setTimeout(async () => {
-            try {
-                // Llama a la función para comprobar duplicados
-                await dispatch(duplicateNameCheck(newName));
-            } catch (error) {
-                // Si hay un error, muestra un mensaje de error
-                console.error('Error al comprobar duplicados:', String(error));
-                alert('Este Registro ya existe');
-                // Restablece el valor del input
-                localStorage.setItem('nombreIngles', JSON.stringify(newName))
-                localStorage.setItem('isExist', JSON.stringify(isFromCreate))
-                localStorage.setItem('isFromCreateImage', JSON.stringify(false))
-                changeTabSearch()
-                setCreateData()
-                setIsFromCreate(true)
-            }
-        }, 700);
-    };
 
+        // 1. Actualizamos el estado con lo que va escribiendo el usuario inmediatamente
+        setCreateData(prevData => ({
+            ...prevData,
+            ingles: newName,
+        }));
+
+        // Reinicia el estado de error y de envío
+        setErrors(prevErrors => ({
+            ...prevErrors,
+            ingles: false,
+        }));
+        setFormSubmitted(false);
+
+        // 2. ¡LA CLAVE! Cancelamos el temporizador anterior si el usuario sigue escribiendo
+        if (timeoutRef.current) {
+            clearTimeout(timeoutRef.current);
+        }
+
+        // Si el campo se queda vacío, no hace falta comprobar duplicados en el servidor
+        if (!newName.trim()) return;
+
+        // 3. Programamos la nueva comprobación tras 700ms de inactividad
+        timeoutRef.current = setTimeout(async () => {
+            try {
+                // Pasamos el valor actual limpio de espacios extras
+                await dispatch(duplicateNameCheck(newName.trim()));
+            } catch (error) {
+                console.error('Error al comprobar duplicados:', String(error));
+                alert(`El registro "${newName}" ya existe.`);
+
+                // Guardamos en localStorage
+                localStorage.setItem('nombreIngles', JSON.stringify(newName));
+                localStorage.setItem('isExist', JSON.stringify(isFromCreate));
+                localStorage.setItem('isFromCreateImage', JSON.stringify(false));
+
+                // Cambiamos de pestaña/vista
+                changeTabSearch();
+
+                // CORREGIDO: Nunca dejes setCreateData() vacío, reinícialo a su estado inicial
+                setCreateData({
+                    grupo: null,
+                    familia: null,
+                    pais: [],
+                    zona: [],
+                    cientifico: '',
+                    ingles: '',
+                    comun: '',
+                    urlWiki: '',
+                    urlImagen: [],
+                });
+                setIsFromCreate(true);
+            }
+        }, 1200);
+    };
 
     const handleRemoveImage = (index) => {
         URL.revokeObjectURL(allImageURLs[index]);
@@ -358,13 +415,13 @@ export const CreateForm = ({ changeImagenTab, changeTabSearch, isImages, }) => {
 
                         <Grid container spacing={2}>
                             <Grid item xs={12} sm={6} >
-                                <StyledTextField
+                                <TextField
                                     name="ingles"
                                     label="Nombre en Inglés"
                                     value={createData.ingles}
                                     onChange={handleInputChangeIngles}
                                     type='text'
-                                    variant="filled"
+                                    variant="outlined"
                                     margin="dense"
                                     fullWidth
                                     error={formSubmitted && createData.ingles.trim() === ''} // Check if the field is empty when the form is submitted
@@ -376,24 +433,24 @@ export const CreateForm = ({ changeImagenTab, changeTabSearch, isImages, }) => {
                                         },
                                     }}
                                 />
-                                <StyledTextField
+                                <TextField
                                     name="comun"
                                     label="Nombre común"
                                     value={createData.comun}
                                     onChange={handleInputChange}
                                     type='text'
-                                    variant="filled"
+                                    variant="outlined"
                                     margin="dense"
                                     fullWidth
                                 />
 
-                                <StyledTextField
+                                <TextField
                                     name="cientifico"
                                     label="Nombre Científico"
                                     value={createData.cientifico}
                                     onChange={handleInputChange}
                                     type='text'
-                                    variant="filled"
+                                    variant="outlined"
                                     margin="dense"
                                     fullWidth
                                 />
@@ -593,10 +650,10 @@ export const CreateForm = ({ changeImagenTab, changeTabSearch, isImages, }) => {
                             </Grid>
 
                             <Grid item xs={12} sm={12}>
-                                <StyledTextField
+                                <TextField
                                     name="urlWiki"
                                     label='URL Wiki'
-                                    variant="filled"
+                                    variant="outlined"
                                     value={createData.urlWiki}
                                     onChange={handleInputChange}
                                     fullWidth
