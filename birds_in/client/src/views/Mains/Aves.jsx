@@ -322,21 +322,33 @@ export const Aves = () => {
                   {/* <Divider sx={{ my: 2, borderColor: theme.palette.primary.main, }} /> */}
                 </Typography>
 
+            <Box
+  sx={{
+    display: 'flex',
+    justifyContent: 'center',
+    width: '100%',
+    mb: 2
+  }}
+>
+  <Button
+    variant="contained"
+    color="secondary"
+    startIcon={<DownloadIcon />}
+    onClick={handleDownloadPDF}
+    sx={{
+      width: {  sm: 'auto' },
+      borderRadius: '30px',
+      fontWeight: 'bold',
+      textTransform: 'none',
+      px: 3,
+      py: 1.2,
+      mb: 2
+    }}
+  >
+    Descargar catálogo PDF
+  </Button>
+</Box>
               </Grid>
-              <Button
-                variant="contained"
-                color="secondary"
-                startIcon={<DownloadIcon />}
-                onClick={handleDownloadPDF}
-                sx={{
-                  borderRadius: '30px',
-                  fontWeight: 'bold',
-                  textTransform: 'none',
-                  marginRight: '15px'
-                }}
-              >
-                Descargar catálogo PDF
-              </Button>
               <Grid item xs={12} sm={6} lg={6} sx={{ display: 'flex', justifyContent: { xs: 'flex-start', sm: 'flex-end' } }}>
                 {/* <Button
                   sx={{

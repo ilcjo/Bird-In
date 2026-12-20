@@ -52,8 +52,8 @@ const versionInterval = setInterval(checkVersion, 5 * 60 * 1000);
 // CONFIGURACIÓN AXIOS
 // =====================================================
 
-// const api = 'https://api.lasavesquepasaronpormisojos.com/';
-const api = 'http://localhost:3001/';
+const api = 'http://api.lasavesquepasaronpormisojos.com/';
+// const api = 'http://localhost:3001/';
 axios.defaults.baseURL = api;
 
 
